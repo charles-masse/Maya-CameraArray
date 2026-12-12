@@ -14,7 +14,7 @@ class Point3D:
         self.id = id
 
         self.position = point
-        self.color: tuple[int, int, int] = (0, 255, 0)
+        self.color: tuple[int, int, int] | None = None
         self.error = error
         self.track: list[int] = []
 
@@ -23,11 +23,13 @@ class Point3D:
 
     def text(self) -> str:
         #POINT3D_ID, X, Y, Z, R, G, B, ERROR, TRACK[] as (IMAGE_ID, POINT2D_IDX)
-        return f"{self.id} {self.position.x:.6f} {self.position.y:.6f} {self.position.z:.6f} {self.color[0]} {self.color[1]} {self.color[2]} {self.error:.6f} {' '.join([str(t) for t in self.track])}"
+        color = self.color or [0, 0, 0]
+
+        return f"{self.id} {self.position.x:.6f} {self.position.y:.6f} {self.position.z:.6f} {color[0]} {color[1]} {color[2]} {self.error:.6f} {' '.join([str(t) for t in self.track])}"
 
     def raycast(self, camera, start_offset=0.01):
 
-        renderable_meshes = [mesh for mesh in cmds.ls(type="mesh", noIntermediate=True) if cmds.getAttr(f"{mesh}.primaryVisibility")] #TODO CBB
+        renderable_meshes = [mesh for mesh in cmds.ls(type="mesh", noIntermediate=True) if cmds.getAttr(f"{mesh}.primaryVisibility")]  #TODO make it an utility
         for mesh in renderable_meshes:
 
             selection = om.MSelectionList()
@@ -67,7 +69,9 @@ def get_random_bary_pos(a, b, c):
 
     return a + (ab * u) + (ac * v)
 
-def create_pointcloud(meshes: list[str], count: int) -> list[om.MPoint]:
+def create_pointcloud(meshes: list[str], count: int, relaxIterations: int, seed: str) -> list[om.MPoint]:
+
+    random.seed(seed)
 
     triangles : list[tuple[om.MPoint, om.MPoint, om.MPoint, float]] = []
 
@@ -102,7 +106,7 @@ def create_pointcloud(meshes: list[str], count: int) -> list[om.MPoint]:
         best_point = om.MPoint()
         max_dist = 0
         
-        for _ in range(1): #TODO add settings
+        for _ in range(relaxIterations):
 
             random_triangle = random.choices(triangles, weights=[t[3] for t in triangles], k=1)[0]
             random_point = get_random_bary_pos(*random_triangle[:3])

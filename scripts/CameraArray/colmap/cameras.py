@@ -18,16 +18,15 @@ class Camera:
 
         self.id = id
         self.name = camera
-
+        
         self.width = cmds.getAttr(camera, "defaultResolution.width")
         self.height = cmds.getAttr(camera, "defaultResolution.height")
         #Focal
         focal_length = cmds.getAttr(f"{camera}.fl")
         horizontal_aperture = cmds.getAttr(f"{camera}.horizontalFilmAperture") * 25.4
         vertical_aperture = cmds.getAttr(f"{camera}.verticalFilmAperture") * 25.4
-        
-        self.fx = convert_to_pixels(focal_length, horizontal_aperture, self.width)
-        self.fy = convert_to_pixels(focal_length, vertical_aperture, self.height)
+        #Maya renders square pixels
+        self.fx = self.fy = convert_to_pixels(focal_length, horizontal_aperture, self.width)
         #Center
         horizontal_offset = cmds.getAttr(f"{camera}.horizontalFilmOffset") * 25.4
         vertical_offset = cmds.getAttr(f"{camera}.verticalFilmOffset") * 25.4
@@ -58,4 +57,4 @@ class Camera:
 
     def text(self) -> str:
         #CAMERA_ID, MODEL, WIDTH, HEIGHT, PARAMS[]
-        return f"{self.id} PINHOLE {self.width} {self.height} {self.fx:.6f} {self.fx:.6f} {self.cx:.6f} {self.cy:.6f}"
+        return f"{self.id} PINHOLE {self.width} {self.height} {self.fx:.6f} {self.fy:.6f} {self.cx:.6f} {self.cy:.6f}"

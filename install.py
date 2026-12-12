@@ -31,7 +31,5 @@ def main():
             install(os.path.join(path, version))
             print(f"Installed plugin for Maya {version}")
 
-    print("You can now open Maya and load the plugin in `Windows > Plug-in Manager`")
-
 if __name__ == '__main__':
     main()

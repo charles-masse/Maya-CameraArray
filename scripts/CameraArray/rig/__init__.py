@@ -1,4 +1,4 @@
 
-from .commands import create_rig, create_rig_command, render, render_command
+from .commands import create_array, create_array_command, render, render_command
 
-__all__ = ['create_rig', 'create_rig_command', 'render', 'render_command']
+__all__ = ['create_array', 'create_array_command', 'render', 'render_command']

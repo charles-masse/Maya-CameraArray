@@ -26,7 +26,7 @@ def point_3d_to_2d(point: Point3D, camera: Camera) -> tuple[int, int] | None:
 
 class Image:
 
-    def __init__(self, camera: Camera, id: int):
+    def __init__(self, camera: Camera, prefix: str, id: int):
 
         self.id = id
 
@@ -34,11 +34,20 @@ class Image:
         self.rotation = self.camera.rotation
         self.position = self.camera.position
 
-        self.name = f"{self.camera.name.replace('Shape', '')}.png"  #TODO
+        camera_transform = cmds.listRelatives(self.camera.name, parent=True)[0]
+
+        project_path = os.path.join(cmds.workspace(query=True, rootDirectory=True), "images", "tmp")
+        self.name = prefix + "_" + camera_transform + ".png" if prefix else camera_transform + ".png"
+
+        self._image = om.MImage()
+        self._image.readFromFile(os.path.join(project_path, self.name))
+
+        buffer_size = self.camera.width * self.camera.height * 4
+        self.pixel_data = (ctypes.c_ubyte * buffer_size).from_address(self._image.pixels())
 
         self.points2d: list[float | int] = []
 
-    def add_point2d(self, point: Point3D):
+    def add_point2d(self, point: Point3D, pointColor: bool):
 
         point_2d = point_3d_to_2d(point, self.camera)
         if point_2d and not point.raycast(self.camera):
@@ -46,19 +55,10 @@ class Image:
             point.add_track(self.id, (len(self.points2d) // 3))
             self.points2d.extend([*point_2d, point.id])
 
-            if point.color == (0, 255, 0):
-                project_path = os.path.join(cmds.workspace(query=True, rootDirectory=True), "images", "tmp")
-                image = om.MImage()
-                image.readFromFile(os.path.join(project_path, self.name))
+            if point.color == None and pointColor:
 
-                width, height = image.getSize()
-
-                buffer_size = width * height * 4
-                pixels = (ctypes.c_ubyte * buffer_size).from_address(image.pixels())
-
-                index = ((height - 1 - int(point_2d[1])) * width + int(point_2d[0])) * 4
-
-                r, g, b, _ = pixels[index:index + 4]
+                index = ((self.camera.height - 1 - int(point_2d[1])) * self.camera.width + int(point_2d[0])) * 4
+                r, g, b, _ = self.pixel_data[index:index + 4]
 
                 point.color = (r, g, b)
 
