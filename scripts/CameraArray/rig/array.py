@@ -2,8 +2,8 @@
 import maya.api.OpenMaya as om  # type: ignore
 from maya import cmds  # type: ignore
 
-from ..utilities import get_rig_cameras  # type: ignore
-from .nodes import (  # type: ignore
+from ..utilities import get_rig_cameras
+from .nodes import (
     create_cross_node,
     create_subtract_node,
     lock_transforms,
@@ -12,7 +12,7 @@ from .nodes import (  # type: ignore
 
 
 def create_array(mesh: str, inversed: bool = True) -> list[str]:
-    #Delete old cameras
+    #Delete old cameras #TODO delete old nodes too
     for cam in get_rig_cameras(mesh):
         cmds.delete(cam)
 

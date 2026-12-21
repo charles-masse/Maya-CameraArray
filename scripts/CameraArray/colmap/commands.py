@@ -4,10 +4,10 @@ import os
 import maya.api.OpenMaya as om  # type: ignore
 from maya import cmds  # type: ignore
 
-from ..utilities import get_rig_cameras  # type: ignore
-from .cameras import Camera  # type: ignore
-from .images import Image  # type: ignore
-from .points import Point3D, create_pointcloud  # type: ignore
+from ..utilities import get_rig_cameras, get_visible_meshes
+from .cameras import Camera
+from .images import Image
+from .points import Point3D, create_pointcloud
 
 
 class generate_colmap_command(om.MPxCommand):
@@ -26,7 +26,7 @@ class generate_colmap_command(om.MPxCommand):
         syntax.addArg(om.MSyntax.kString)
 
         syntax.addFlag("-c", "-count", om.MSyntax.kLong)
-        syntax.addFlag("-p", "-prefix", om.MSyntax.kString)
+        syntax.addFlag("-d", "-directory", om.MSyntax.kString)
         syntax.addFlag("-pc", "-pointColor", om.MSyntax.kBoolean)
         syntax.addFlag("-ri", "-relaxIterations", om.MSyntax.kLong)
         syntax.addFlag("-s", "-seed", om.MSyntax.kString)
@@ -50,15 +50,15 @@ class generate_colmap_command(om.MPxCommand):
         if arg_db.isFlagSet("-c"):
             count = arg_db.flagArgumentInt("-c", 0)
 
-        prefix = ""
-        if arg_db.isFlagSet("-p"):
-            prefix = arg_db.flagArgumentStr("-p", 0)
+        directory = ""
+        if arg_db.isFlagSet("-d"):
+            directory = arg_db.flagArgumentStr("-d", 0)
 
         pointColor = True
         if arg_db.isFlagSet("-pc"):
             pointColor = arg_db.flagArgumentBool("-pc", 0)
 
-        relaxIterations = 1
+        relaxIterations = 0
         if arg_db.isFlagSet("-ri"):
             relaxIterations = arg_db.flagArgumentInt("-ri", 0)
 
@@ -66,48 +66,57 @@ class generate_colmap_command(om.MPxCommand):
         if arg_db.isFlagSet("-s"):
             seed = arg_db.flagArgumentStr("-s", 0)
 
-        self.setResult(generate_colmap(object_name, count, prefix, pointColor, relaxIterations, seed))
+        self.setResult(generate_colmap(object_name, count, directory, pointColor, relaxIterations, seed))
 
-def generate_colmap(cam_rig: str, count: int, prefix: str, pointColor: bool, relaxIterations: int, seed: str):
+def generate_colmap(cam_rig: str, count: int, directory: str, pointColor: bool, relaxIterations: int, seed: str):
+    #Get the images
+    images_path = os.path.join(cmds.workspace(expandName="images"), directory)
+    if not os.path.isdir(images_path):
+        cmds.error(f"{images_path} not found : make sure to render first.")
+    rendered_images = [f for f in os.listdir(images_path) if os.path.isfile(os.path.join(images_path, f))]
+    image_objects = [Image(image, directory, i+1) for i, image in enumerate(rendered_images)]
     #Get the cameras
     rig_cameras = get_rig_cameras(cam_rig)
     if not rig_cameras:
-        cmds.error(f"No camera array found under {cam_rig}.")
-    cameras = [Camera(cam, i+1) for i, cam in enumerate(rig_cameras)]
-    #Get the images
-    project_path = os.path.join(cmds.workspace(query=True, rootDirectory=True), "images", "tmp")
-    render_images = os.listdir(project_path)
-    if not render_images:
-        cmds.error("No images found in the project directory : make sure to render first.")
-    images = [Image(camera, prefix, i+1) for i, camera in enumerate(cameras)]
+        cmds.error(f"No cameras found under {cam_rig}.")
+    camera_objects = [Camera(cam, i+1) for i, cam in enumerate(rig_cameras)]
+    #Link images to their cameras #TODO
+    for image in image_objects:
+        for camera in camera_objects:
+            if camera.name == image.name.split(".")[0]:
+                
+                image.camera = camera
+                camera.image = image
+
+                break
     #Create a point cloud over all renderable meshes in the scene
-    renderable_meshes = [mesh for mesh in cmds.ls(type="mesh", noIntermediate=True) if cmds.getAttr(f"{mesh}.primaryVisibility")]   #TODO make it an utility
-    if not renderable_meshes:
+    visible_meshes = get_visible_meshes()
+    if not visible_meshes:
         cmds.error("No renderable meshes in the scene.")
-    point_cloud = create_pointcloud(renderable_meshes, count, relaxIterations, seed)
+    point_cloud = create_pointcloud(visible_meshes, count, relaxIterations, seed)
     if not point_cloud:
         cmds.error("No point cloud generated.")
-    points = [Point3D(point, i+1) for i, point in enumerate(point_cloud)]
+    point_objects = [Point3D(point, i+1) for i, point in enumerate(point_cloud)]
     #Track points on each image
-    for image in images:
-        for point in points:
+    for image in image_objects:
+        for point in point_objects:
             image.add_point2d(point, pointColor)
     #Exporting COMLAP files
-    os.makedirs(os.path.join(project_path, "sparse", "0"), exist_ok=True)
+    os.makedirs(os.path.join(images_path, "sparse", "0"), exist_ok=True)
 
-    with open(os.path.join(project_path, "sparse", "0", "cameras.txt"), "w", encoding="utf-8") as file:
-        file.write("\n".join([camera.text() for camera in cameras]))
+    with open(os.path.join(images_path, "sparse", "0", "cameras.txt"), "w", encoding="utf-8") as file:
+        file.write("\n".join([camera.text() for camera in camera_objects]))
 
-    with open(os.path.join(project_path, "sparse", "0", "images.txt"), "w", encoding="utf-8") as file:
-        file.write("\n".join([image.text() for image in images]))
+    with open(os.path.join(images_path, "sparse", "0", "images.txt"), "w", encoding="utf-8") as file:
+        file.write("\n".join([image.text() for image in image_objects]))
 
-    with open(os.path.join(project_path, "sparse", "0", "points3D.txt"), "w", encoding="utf-8") as file:
-        file.write("\n".join([point.text() for point in points]))
+    with open(os.path.join(images_path, "sparse", "0", "points3D.txt"), "w", encoding="utf-8") as file:
+        file.write("\n".join([point.text() for point in point_objects]))
 
-    cmds.warning(f"COLMAP files have been created inside {project_path}.")
+    cmds.warning(f"COLMAP files have been created inside {images_path}.")
 
     return [
-        os.path.join(project_path, "sparse", "0", "cameras.txt"),
-        os.path.join(project_path, "sparse", "0", "images.txt"),
-        os.path.join(project_path, "sparse", "0", "points3D.txt"),
+        os.path.join(images_path, "sparse", "0", "cameras.txt"),
+        os.path.join(images_path, "sparse", "0", "images.txt"),
+        os.path.join(images_path, "sparse", "0", "points3D.txt"),
     ]

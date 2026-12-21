@@ -2,10 +2,9 @@
 import random
 
 import maya.api.OpenMaya as om  # type: ignore
-from maya import cmds  # type: ignore
 
-# #DEBUG
-# from maya import cmds  # type: ignore
+from ..utilities import get_visible_meshes
+
 
 class Point3D:
 
@@ -29,8 +28,7 @@ class Point3D:
 
     def raycast(self, camera, start_offset=0.01):
 
-        renderable_meshes = [mesh for mesh in cmds.ls(type="mesh", noIntermediate=True) if cmds.getAttr(f"{mesh}.primaryVisibility")]  #TODO make it an utility
-        for mesh in renderable_meshes:
+        for mesh in get_visible_meshes():
 
             selection = om.MSelectionList()
             selection.add(mesh)
@@ -40,7 +38,7 @@ class Point3D:
 
             fn_mesh = om.MFnMesh(dag)
 
-            direction = camera.test - self.position
+            direction = camera.world_position - self.position
 
             hit = fn_mesh.closestIntersection(
                 om.MFloatPoint(self.position + direction.normal() * start_offset),
@@ -106,7 +104,7 @@ def create_pointcloud(meshes: list[str], count: int, relaxIterations: int, seed:
         best_point = om.MPoint()
         max_dist = 0
         
-        for _ in range(relaxIterations):
+        for _ in range(relaxIterations + 1):
 
             random_triangle = random.choices(triangles, weights=[t[3] for t in triangles], k=1)[0]
             random_point = get_random_bary_pos(*random_triangle[:3])
@@ -122,8 +120,5 @@ def create_pointcloud(meshes: list[str], count: int, relaxIterations: int, seed:
                 best_point = random_point
 
         surface_points.append(best_point)
-        # #DEBUG
-        # loc = cmds.spaceLocator()
-        # cmds.xform(loc, t=(best_point.x, best_point.y, best_point.z))
 
     return surface_points

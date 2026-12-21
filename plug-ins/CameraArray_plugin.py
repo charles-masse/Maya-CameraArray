@@ -1,14 +1,15 @@
 
 import maya.api.OpenMaya as om  # type: ignore
 from CameraArray.colmap import generate_colmap_command  # type: ignore
-from CameraArray.rig import create_array_command, render_command  # type: ignore
+from CameraArray.render import render_command  # type: ignore
+from CameraArray.rig import create_array_command  # type: ignore
 from CameraArray.ui import show_ui_command  # type: ignore
 
 COMMANDS = [
-    show_ui_command,
-    create_array_command,
-    render_command,
     generate_colmap_command,
+    render_command,
+    create_array_command,
+    show_ui_command,
 ]
 
 def maya_useNewAPI():
@@ -16,7 +17,7 @@ def maya_useNewAPI():
 
 def initializePlugin(plugin_obj):
 
-    plugin_fn = om.MFnPlugin(plugin_obj, "Charles Masse", "0.2", "Any")
+    plugin_fn = om.MFnPlugin(plugin_obj, "Charles Masse", "0.3", "Any")
 
     for command in COMMANDS:
         try:
