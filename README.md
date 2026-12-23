@@ -1,13 +1,13 @@
 # Camera Array Tool for Maya
 
-![Cover](/../gh-images/cover.gif)
-
 > [!NOTE]
 > This tool is heavily inspired by the [Camera Array Tool for Blender](https://toppinappi.gumroad.com/l/Camarray) by [Olli Huttunen](https://www.youtube.com/@OlliHuttunen78) : please go and support him!
 
+![Cover](/../gh-images/cover.gif)
+
 This Maya plugin generates a camera array from any mesh, allowing you to build your own digital photogrammetry studio.
 
-Use the generated data to train 3D and 4D Gaussian Splatting.
+Render and generate a COLMAP dataset for all your 3DGS/4DGS training purposes!
 
 ## Installation
 

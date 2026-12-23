@@ -17,7 +17,7 @@ def maya_useNewAPI():
 
 def initializePlugin(plugin_obj):
 
-    plugin_fn = om.MFnPlugin(plugin_obj, "Charles Masse", "0.3", "Any")
+    plugin_fn = om.MFnPlugin(plugin_obj, "Charles Masse", "0.3a", "Any")
 
     for command in COMMANDS:
         try:

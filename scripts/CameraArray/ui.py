@@ -117,8 +117,8 @@ class CameraArrayWindow(QtWidgets.QDialog):
         render_layout.setLabelAlignment(Qt.AlignLeft)
         render_layout.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
 
-        self.export_colmap_after_render_check = QCheckBox("Export COLMAP after render")
-        render_layout.addRow(self.export_colmap_after_render_check)
+        self.colmap_after_render_check = QCheckBox("Export COLMAP after render")
+        render_layout.addRow(self.colmap_after_render_check)
 
         render_button = QPushButton("Render")
         render_button.clicked.connect(self.press_render)
@@ -162,7 +162,22 @@ class CameraArrayWindow(QtWidgets.QDialog):
     def press_render(self):
         start = self.start_frame_spin.value() if self.animated_check.isChecked() else None
         end = self.end_frame_spin.value() if self.animated_check.isChecked() else None
-        render(cmds.ls(selection=True)[0], self.prefix_line.text(), start, end)
+
+        if self.colmap_after_render_check.isChecked():
+
+            colmap_settings = {
+                "cam_rig": cmds.ls(selection=True)[0],
+                "count": self.count_spin.value(),
+                "directory": self.prefix_line.text(),
+                "pointColor": self.point_color_check.isChecked(),
+                "relaxIterations": self.relax_spin.value(),
+                "seed": self.seed_line.text()
+            }
+
+        else:
+            colmap_settings = {}
+
+        render(cmds.ls(selection=True)[0], self.prefix_line.text(), start, end, colmap_settings)
 
     def press_colmap(self):
 

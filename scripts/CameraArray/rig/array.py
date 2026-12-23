@@ -14,7 +14,7 @@ from .nodes import (
 def create_array(mesh: str, inversed: bool = True) -> list[str]:
     #Delete old cameras #TODO delete old nodes too
     for cam in get_rig_cameras(mesh):
-        cmds.delete(cam)
+        cmds.delete(cmds.listRelatives(cam, parent=True)[0])
 
     cameras = []
     #Get the mesh
@@ -29,6 +29,7 @@ def create_array(mesh: str, inversed: bool = True) -> list[str]:
     cmds.setAttr(f"{mesh_shape}.overrideShading", 0)
     cmds.setAttr(f"{mesh_shape}.overrideColor", 2)
     cmds.setAttr(f"{mesh_shape}.primaryVisibility", 0)
+    cmds.setAttr(f"{mesh_shape}.castsShadows", 0)
     #Loop through every face
     mesh_fn = om.MFnMesh(mesh_dag)
     face_iter = om.MItMeshPolygon(mesh_dag)
